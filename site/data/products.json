@@ -1,6 +1,24 @@
 {
   "products": [
     {
+      "id": "1005009644345193",
+      "title": "Павербанк Baseus 45 Вт, 10 000 мА·год — Dual USB-C Black",
+      "title_pl": "Powerbank Baseus 10 000 mAh, 45 W — Dual USB-C Black",
+      "price": 878.65,
+      "price_old": 1278.07,
+      "currency": "UAH",
+      "category": "electronics",
+      "rating": 4.7,
+      "orders": 4000,
+      "image": "/images/products/baseus-45w-10000mah.webp",
+      "description": "Обери на AliExpress варіант Dual USB-C Black на 10 000 мА·год. Чорна модель має вбудований висувний кабель USB-C, підтримує USB PD до 45 Вт і показує залишок заряду у відсотках. На фото продавця — білі моделі цієї серії. 3 грудня в кошику до суми 1 278,07 грн застосувалися два купони. GBS255 від BASEUS Official Store знижує ціну на 249,42 грн для замовлень понад 1 247,12 грн. UABF25 від AliExpress дає ще 150 грн для замовлень понад 1 250 грн. Разом знижка склала 399,42 грн, до оплати — 878,65 грн із безкоштовною доставкою. UABF25 діє до 4 грудня 2026 року, 00:59 включно, GBS255 — до 1 січня 2027 року, 09:59 включно (час київський). Оцінка товару на момент перевірки — 4,7/5 за 967 відгуками, кількість продажів — 4 000+.",
+      "promo_text": "GBS255, UABF25",
+      "price_note": "Ціна з двома купонами до 04.12.2026, 00:59 включно за Києвом",
+      "added_at": "2026-12-03T11:23:53.539065+00:00",
+      "link": "https://aliexpress.com/item/1005009644345193.html",
+      "affiliate_link": "https://s.click.aliexpress.com/e/_c3y3LvDL"
+    },
+    {
       "id": "baseus-100w-20000mah",
       "title": "Павербанк Baseus 100W 20000mAh із вбудованим кабелем USB-C",
       "title_pl": "Powerbank Baseus 100W 20000mAh z wbudowanym kablem USB-C",
@@ -3745,24 +3763,6 @@
       "price_note": "41 coins",
       "source_channel": "на дивані 🛋️ | знижки і товари по 1$",
       "added_at": "2026-04-12T22:13:33.793600+00:00"
-    },
-    {
-      "id": "1005009644345193",
-      "title": "Вбудований висувний кабель USB-C i Lightning ana iPho М",
-      "title_pl": "Wbudowany zwijany kabel USB-C i Lightning do iPho M",
-      "price": 785.0,
-      "currency": "UAH",
-      "category": "electronics",
-      "rating": 5.0,
-      "orders": 1152,
-      "image": "https://raw.githubusercontent.com/dostupnonaali-hue/ShopNaAli/main/site/images/products/1005009644345193.jpg",
-      "link": "https://aliexpress.com/item/1005009644345193.html",
-      "affiliate_link": "https://s.click.aliexpress.com/deep_link.htm?aff_short_key=_c3cdtirh&dl_target_url=https%3A%2F%2Faliexpress.com%2Fitem%2F1005009644345193.html",
-      "description": "",
-      "promo_text": "",
-      "price_note": "41 coins",
-      "source_channel": "на дивані 🛋️ | знижки і товари по 1$",
-      "added_at": "2026-04-12T22:04:20.931339+00:00"
     },
     {
       "id": "1005012008846424",
