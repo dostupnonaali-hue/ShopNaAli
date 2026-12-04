@@ -8,7 +8,7 @@
   const search = $('codesSearch');
   const locale = pl ? 'pl-PL' : 'uk-UA';
   const day = 86400000;
-  let records = [], loaded = false, active = 0, limit = 18;
+  let records = [], loaded = false, active = 0, limit = 18, campaignTimer;
   function date(value) {
     if (!value) return null;
     const time = Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00Z' : value);
@@ -16,23 +16,32 @@
   }
   function classify(promo, now) {
     const seen = date(promo.last_seen);
+    const starts = date(promo.starts_at);
+    const upcoming = starts !== null && starts > now;
     const expiryValue = promo.expires_at || promo.expires_on;
     let expiry = date(expiryValue);
     if (expiry !== null && /^\d{4}-\d{2}-\d{2}$/.test(expiryValue)) expiry += day - 1;
     const expired = expiry !== null && expiry < now;
-    return { ...promo, seen, expired, archived: expired || seen === null || seen > now || now - seen > 30 * day };
+    return { ...promo, seen, starts, upcoming, expired, archived: expired || (!upcoming && (seen === null || seen > now || now - seen > 30 * day)) };
   }
   function card(p) {
     const el = document.createElement('article'); el.className = 'promo-card';
     const top = document.createElement('div'); top.className = 'promo-card__top';
     const stamp = document.createElement('span'); stamp.className = 'promo-card__date';
     stamp.textContent = say('Остання згадка: ', 'Ostatnia wzmianka: ') + (p.seen === null ? '—' : new Date(p.seen).toLocaleDateString(locale,{timeZone:'UTC'})); top.append(stamp);
-    const button = document.createElement('button'); button.type = 'button'; button.className = 'promo-card__code-wrap'; button.dataset.copyCode = p.code;
-    button.setAttribute('aria-label',say('Скопіювати промокод ', 'Kopiuj kod ') + p.code);
+    const button = document.createElement('button'); button.type = 'button'; button.className = 'promo-card__code-wrap'; button.disabled = p.upcoming || (p.starts !== null && p.expired);
+    if (!button.disabled) {
+      button.dataset.copyCode = p.code;
+      button.setAttribute('aria-label',say('Скопіювати промокод ', 'Kopiuj kod ') + p.code);
+    }
     const code = document.createElement('span'); code.className = 'promo-card__code'; code.textContent = p.code;
-    const copy = document.createElement('span'); copy.className = 'promo-card__copy'; copy.textContent = say('Копіювати','Kopiuj'); button.append(code,copy);
+    const copy = document.createElement('span'); copy.className = 'promo-card__copy'; copy.textContent = p.upcoming ? say('Ще не діє','Jeszcze nieaktywny') : button.disabled ? say('Термін минув','Wygasł') : say('Копіювати','Kopiuj'); button.append(code,copy);
     const status = document.createElement('p'); status.className = 'promo-code-status';
-    status.textContent = p.expired ? say('Термін дії минув','Termin ważności minął') : p.archived ? say('Архівний · дію не підтверджено','Archiwalny · ważność niepotwierdzona') : say('Дію перевіряй у кошику AliExpress','Sprawdź ważność w koszyku AliExpress');
+    status.textContent = p.upcoming ? say('З ', 'Od ') + new Intl.DateTimeFormat(locale, {
+      day:'numeric', month:'long', hour:'2-digit', minute:'2-digit',
+      timeZone:pl?'Europe/Warsaw':'Europe/Kyiv'
+    }).format(p.starts) : p.expired ? say('Термін дії минув','Termin ważności minął') : p.archived ? say('Архівний · дію не підтверджено','Archiwalny · ważność niepotwierdzona') : say('Дію перевіряй у кошику AliExpress','Sprawdź ważność w koszyku AliExpress');
+    if (p.upcoming) top.append(status);
     el.append(top,button);
     if (Number.isFinite(p.discount) && Number.isFinite(p.min_order)) {
       const benefit = document.createElement('p'); benefit.className = 'promo-code-status';
@@ -46,7 +55,8 @@
       expiry.textContent = say('Діє до: ', 'Ważny do: ') + new Date(p.expires_on + 'T00:00:00Z').toLocaleDateString(locale,{timeZone:'UTC'});
       el.append(expiry);
     }
-    el.append(status); return el;
+    if (!p.upcoming) el.append(status);
+    return el;
   }
   function select(index, focus = false) {
     active = index;
@@ -55,10 +65,26 @@
     if (focus) tabs[index].focus();
     render();
   }
+  function queueCampaignRefresh(now) {
+    clearTimeout(campaignTimer);
+    let next = Infinity;
+    for (const promo of records) {
+      const starts = date(promo.starts_at);
+      if (starts === null) continue;
+      const expiry = date(promo.expires_at);
+      if (starts > now) next = Math.min(next, starts);
+      if (expiry !== null && expiry >= now) next = Math.min(next, expiry + 1);
+    }
+    if (Number.isFinite(next)) {
+      campaignTimer = setTimeout(render, Math.min(2147483647, Math.max(0, next - Date.now())));
+    }
+  }
   function render() {
     if (!loaded) return;
     const now = Date.now(), query = search.value.trim().toLocaleLowerCase();
-    const all = records.map(p => classify(p,now));
+    queueCampaignRefresh(now);
+    const all = records.filter(p => !p.starts_at || date(p.starts_at) !== null)
+      .map(p => classify(p,now));
     const recent = all.filter(p => !p.archived), archive = all.filter(p => p.archived);
     $('recentCount').textContent = recent.length; $('archiveCount').textContent = archive.length;
     const matches = list => list.filter(p => p.code.toLocaleLowerCase().includes(query));
@@ -92,10 +118,24 @@
   $('recentMore').addEventListener('click',()=>{limit+=18;render();});
   async function init() {
     try {
-      const response=await fetch((pl?'../':'')+'data/promos.json?v='+Math.floor(Date.now()/300000));
-      if(!response.ok)throw new Error('HTTP '+response.status);
-      const data=await response.json();if(!Array.isArray(data.promos))throw new Error('Invalid promo data');
-      records=data.promos.filter(p=>p&&typeof p.code==='string'&&p.code.trim()).sort((a,b)=>String(b.last_seen||'').localeCompare(String(a.last_seen||'')));
+      const root = (pl?'../':'')+'data/';
+      const version = '?v='+Math.floor(Date.now()/300000);
+      async function readFeed(path) {
+        const response = await fetch(root+path+version);
+        if (!response.ok) throw new Error('HTTP '+response.status);
+        const data = await response.json();
+        if (!Array.isArray(data.promos)) throw new Error('Invalid promo data');
+        return data.promos.filter(p=>p&&typeof p.code==='string'&&p.code.trim());
+      }
+      // Keep timed campaigns separate so older cached pages never show them early.
+      const [regular, scheduled] = await Promise.all([
+        readFeed('promos.json'),
+        readFeed('promos-scheduled.json').catch(()=>[])
+      ]);
+      const scheduledCodes = new Set(scheduled.map(p=>p.code.trim().toUpperCase()));
+      records=regular.filter(p=>!scheduledCodes.has(p.code.trim().toUpperCase()))
+        .concat(scheduled)
+        .sort((a,b)=>String(b.last_seen||'').localeCompare(String(a.last_seen||'')));
       loaded=true;render();
     } catch (_) { $('codesStatus').textContent=say('Не вдалося завантажити коди. Онови сторінку, щоб повторити.','Nie udało się wczytać kodów. Odśwież stronę, aby spróbować ponownie.'); }
   }
