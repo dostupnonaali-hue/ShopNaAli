@@ -98,6 +98,7 @@
         var visible = filteredProducts.slice(0, displayCount);
 
         productsGrid.innerHTML = visible.map(function(product, index) {
+            product = window.shopProductOffer.forDisplay(product, 'pl');
             var badgeHTML = product.badge
                 ? '<span class="product-card__badge product-card__badge--' + product.badge + '">' + getBadgeText(product.badge) + '</span>'
                 : '';
@@ -132,7 +133,7 @@
                 '<div class="product-card__body">' +
                     '<h3 class="product-card__title">' + escapeHtml(title) + '</h3>' +
                     '<div class="product-card__meta">' +
-                        '<div><span class="product-card__price">' + pricePLN.toFixed(2) + ' z\u0142</span>' + priceOld + '</div>' +
+                        '<div><span class="product-card__price">' + (product.priceLabel || pricePLN.toFixed(2) + ' z\u0142') + '</span>' + priceOld + '</div>' +
                         '<span class="product-card__rating">' + ratingStars + '</span>' +
                     '</div>' +
                     (product.price_note ? '<div class="product-card__price-note">\uD83C\uDFF7\uFE0F ' + escapeHtml(translatePriceNote(product.price_note)) + '</div>' : '') +

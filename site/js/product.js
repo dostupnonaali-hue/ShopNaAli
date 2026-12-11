@@ -32,6 +32,7 @@
     try { const u = new URL(value); return ['https:', 'http:'].includes(u.protocol) ? u.href : null; } catch (_) { return null; }
   }
   function renderProduct(product) {
+    product = window.shopProductOffer.forDisplay(product, pl ? 'pl' : 'uk');
     const title = (pl && product.title_pl) || product.title;
     document.title = title + ' — ShopDoBaksa';
     el('pageMeta').content = product.description || title;
@@ -45,17 +46,23 @@
     image.src = product.image || placeholder;
     const price = Number(product.price);
     const currency = product.currency || 'USD';
-    const priceText = price > 0 ? money(price, currency) : t('Ціну уточнюйте', 'Sprawdź cenę');
+    const priceText = product.priceLabel || (price > 0 ? money(price, currency) : t('Ціну уточнюйте', 'Sprawdź cenę'));
     el('productPrice').textContent = priceText;
+    el('productPriceOld').textContent = '';
+    el('productDiscount').textContent = '';
+    el('productDiscount').style.display = 'none';
     if (Number(product.price_old) > price && price > 0) {
       el('productPriceOld').textContent = money(Number(product.price_old), currency);
       el('productDiscount').textContent = '−' + Math.round((1 - price / product.price_old) * 100) + '%';
       el('productDiscount').style.display = 'inline-block';
     }
-    if (product.price_note) { el('productPriceNote').textContent = product.price_note; el('productPriceNote').hidden = false; }
+    el('productPriceNote').textContent = product.price_note || '';
+    el('productPriceNote').hidden = !product.price_note;
+    const box = el('productPromo');
+    box.replaceChildren();
+    box.style.display = 'none';
     const promos = String(product.promo_text || '').split(',').map(v => v.trim()).filter(Boolean);
     if (promos.length) {
-      const box = el('productPromo');
       box.className = 'product-page__promos';
       box.style.display = 'flex';
       promos.forEach(code => {
@@ -93,6 +100,7 @@
       const product = products.find(p => String(p.id) === id);
       if (!product) { showError(t('Цю знахідку вже прибрали з каталогу', 'Ta okazja nie jest już w katalogu')); return; }
       renderProduct(product);
+      if (!pl && window.shopProductOffer.isAP400(product)) window.shopProductOffer.watchEnd(() => renderProduct(product));
     } catch (_) { showError(t('Не вдалося завантажити товар', 'Nie udało się wczytać produktu')); }
   }
   document.addEventListener('DOMContentLoaded', init);
